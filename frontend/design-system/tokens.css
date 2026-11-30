@@ -1,0 +1,71 @@
+/* ==========================================================================
+   EV3 Controller — Design tokens (tema "Bancada")
+   Toda cor, fonte, medida e duração da interface vem daqui.
+   ========================================================================== */
+
+@import url("fonts.css"); /* fontes locais: funciona offline */
+
+:root {
+  /* Cores */
+  --color-bg: #F3F1EC;            /* papel */
+  --color-surface: #FFFFFF;
+  --color-surface-2: #FAF9F6;
+  --color-text: #16191D;          /* grafite */
+  --color-muted: #5B6168;
+  --color-line: #D9D5CC;
+  --color-line-strong: #16191D;
+  --color-accent: #C2410C;        /* laranja */
+  --color-accent-strong: #9A3412;
+  --color-accent-soft: #FDE6D8;
+  --color-on-accent: #FFFFFF;
+  --color-ok: #15803D;            /* conectado */
+  --color-ok-soft: #DCF3E3;
+  --color-ok-text: #14532D;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FDF2F2;
+  --color-danger-line: #F5C2C2;
+  --color-console-bg: #16191D;
+  --color-console-text: #E7E5E0;
+  --color-console-muted: #A8ADB3;
+  --color-console-accent: #FDBA8C;
+
+  /* Papel de projeto: grade fina a cada 24 px e marcada a cada 120 px */
+  --grid-minor: rgba(22, 25, 29, .07);
+  --grid-major: rgba(22, 25, 29, .14);
+
+  /* Tipografia */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --weight-display: 700;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-num: 28px;               /* valores dos motores */
+  --leading-tight: 1.1;
+  --leading-normal: 1.5;
+
+  /* Espaçamento — base 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-8: 32px;
+
+  /* Forma */
+  --radius-s: 3px;
+  --radius-m: 4px;
+  --radius-l: 6px;
+  --touch: 44px;                  /* alvo mínimo de clique */
+
+  /* Movimento: curto e exato, sem quique */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-instant: 80ms;            /* feedback de clique */
+  --dur-fast: 120ms;              /* barras e joystick, tempo real */
+  --dur-base: 200ms;              /* troca de estado */
+  --dur-slow: 320ms;              /* elementos entrando */
+  --press-scale: .98;
+}

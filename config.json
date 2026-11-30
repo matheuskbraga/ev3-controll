@@ -1,0 +1,58 @@
+{
+  "motors": {
+    "left": "B",
+    "right": "C",
+    "aux": "A",
+    "invert_left": false,
+    "invert_right": false,
+    "aux_speed": 50
+  },
+  "drive": {
+    "speed_levels": [30, 50, 75, 100],
+    "start_level": 1,
+    "turn_sensitivity": 0.6,
+    "deadzone": 0.15,
+    "rate_hz": 30,
+    "reconnect_seconds": 3
+  },
+  "keyboard": {
+    "forward": ["KeyW", "ArrowUp"],
+    "backward": ["KeyS", "ArrowDown"],
+    "left": ["KeyA", "ArrowLeft"],
+    "right": ["KeyD", "ArrowRight"],
+    "brake": ["Space"],
+    "horn": ["KeyH"],
+    "aux_forward": ["KeyE"],
+    "aux_backward": ["KeyQ"],
+    "speed_up": ["Equal", "NumpadAdd", "KeyR"],
+    "speed_down": ["Minus", "NumpadSubtract", "KeyF"]
+  },
+  "gamepads": [
+    {
+      "name": "Xbox",
+      "match": ["xbox", "xinput"],
+      "triggers": [5, 2],
+      "dpad": "hat",
+      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "4": "aux_backward", "5": "aux_forward"}
+    },
+    {
+      "name": "PS4",
+      "match": ["ps4", "dualshock", "wireless controller"],
+      "triggers": [5, 4],
+      "dpad": [11, 12, 13, 14],
+      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "9": "aux_backward", "10": "aux_forward"}
+    },
+    {
+      "name": "SNES",
+      "match": ["snes", "super nintendo", "famicom", "usb gamepad", "generic usb", "retro"],
+      "dpad": "hat",
+      "buttons": {"1": "horn", "2": "brake", "3": "speed_down", "0": "speed_up", "4": "aux_backward", "5": "aux_forward"}
+    },
+    {
+      "name": "Genérico",
+      "match": [],
+      "dpad": "hat",
+      "buttons": {"0": "horn", "1": "brake"}
+    }
+  ]
+}

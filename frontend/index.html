@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV3 Controller</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/motion.css">
+<link rel="stylesheet" href="design-system/components.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="ds-page">
+
+  <!-- Entradas (js/views/inputs.js) e estado da conexão (js/views/header.js) -->
+  <header class="ds-card ds-topbar">
+    <div class="ds-brand">
+      <div class="ds-logo" aria-hidden="true">EV3</div>
+      <div>
+        <h1 class="ds-title">EV3 Controller</h1>
+        <div class="ds-muted ds-text-sm">Bancada de controle</div>
+      </div>
+    </div>
+    <div class="ds-cluster">
+      <div id="input-list" class="ds-cluster" aria-label="Entradas: teclado e controles"></div>
+      <span id="status-pill" class="ds-pill" role="status"><span class="ds-dot"></span><span id="status-text">Desconectado</span></span>
+      <span id="battery" class="ds-readout" hidden></span>
+      <button id="btn-disconnect" class="ds-btn" type="button" hidden>Desconectar</button>
+    </div>
+  </header>
+
+  <main class="ds-main">
+    <!-- Escolha da central: js/views/ports.js -->
+    <section class="ds-card">
+      <h2 class="ds-eyebrow">01 · Central</h2>
+      <div id="port-list" class="ds-stack ds-overflow" role="radiogroup" aria-label="Portas encontradas"></div>
+      <div id="connection-message" class="ds-alert" role="alert"></div>
+      <div class="ds-actions">
+        <button id="btn-scan" class="ds-btn ds-btn--ghost" type="button">Procurar de novo</button>
+        <button id="btn-connect" class="ds-btn ds-btn--primary" type="button" disabled>Conectar</button>
+      </div>
+    </section>
+
+    <!-- Motores em tempo real: js/views/drive.js -->
+    <section id="drive-card" class="ds-card">
+      <div class="ds-section-head">
+        <h2 class="ds-eyebrow">02 · Tração</h2>
+        <div id="drive-source" class="ds-muted ds-text-sm"></div>
+      </div>
+
+      <div class="ds-drive">
+        <div class="ds-motor">
+          <div id="label-left" class="ds-eyebrow">Esq</div>
+          <div id="meter-left" class="ds-meter"><div class="ds-meter__fill"></div></div>
+          <div id="value-left" class="ds-motor__value">0</div>
+        </div>
+        <div id="joystick" class="ds-joystick" role="img" aria-label="Posição do comando">
+          <div class="ds-joystick__ring"></div>
+          <div class="ds-joystick__dot"></div>
+          <div id="joystick-read" class="ds-joystick__read">acel 0,00 · dir 0,00</div>
+        </div>
+        <div class="ds-motor">
+          <div id="label-right" class="ds-eyebrow">Dir</div>
+          <div id="meter-right" class="ds-meter"><div class="ds-meter__fill"></div></div>
+          <div id="value-right" class="ds-motor__value">0</div>
+        </div>
+      </div>
+
+      <div class="ds-toolbar">
+        <div class="ds-field" role="group" aria-labelledby="levels-label">
+          <div id="levels-label" class="ds-field__label">Velocidade máxima</div>
+          <div id="levels" class="ds-segmented"></div>
+        </div>
+        <div class="ds-field ds-field--grow">
+          <div id="aux-label" class="ds-field__label">Motor auxiliar</div>
+          <div id="aux-value" class="ds-field__value">0 · parado</div>
+        </div>
+        <button id="btn-horn" class="ds-btn" type="button">Buzina <span class="ds-kbd">H</span></button>
+        <button id="btn-brake" class="ds-btn ds-btn--primary" type="button" aria-pressed="false">Freio <span class="ds-kbd">Espaço</span></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bytes enviados e recebidos: js/views/console.js -->
+  <section class="ds-console" aria-label="Console de bytes">
+    <div class="ds-console__head"><span>03 · Console: bytes enviados e recebidos</span><span>só envia quando algo muda</span></div>
+    <div id="console-lines" class="ds-console__lines"></div>
+  </section>
+
+  <footer class="ds-footer">
+    <span>Teclado: <span class="ds-kbd">W A S D</span> ou setas · <span class="ds-kbd">Espaço</span> freio · <span class="ds-kbd">H</span> buzina · <span class="ds-kbd">Q</span>/<span class="ds-kbd">E</span> motor auxiliar · <span class="ds-kbd">+</span>/<span class="ds-kbd">−</span> velocidade · controles Xbox, PS4 e SNES aparecem sozinhos no topo</span>
+    <span id="app-version"></span>
+  </footer>
+</div>
+</body>
+</html>
