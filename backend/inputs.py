@@ -9,7 +9,8 @@ import time
 from dataclasses import dataclass, field
 
 MOVES = ("forward", "backward", "left", "right")
-HOLD_ACTIONS = ("brake", "aux_forward", "aux_backward")   # valem enquanto pressionadas
+# Valem enquanto pressionadas. mech1/mech2 = os dois mecanismos (garra, braço...).
+HOLD_ACTIONS = ("brake", "mech1_forward", "mech1_backward", "mech2_forward", "mech2_backward")
 PRESS_ACTIONS = ("horn", "speed_up", "speed_down")        # valem no momento do toque
 ACTIONS = HOLD_ACTIONS + PRESS_ACTIONS
 

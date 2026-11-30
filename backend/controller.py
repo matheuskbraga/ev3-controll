@@ -10,11 +10,13 @@ import time
 from collections import deque
 from datetime import datetime
 
-from .drive import Drive, describe
-from .ev3 import EV3, find_ev3_ports, friendly_error
+from .config import save_settings
+from .drive import PORTS, Drive, describe, motor_warnings, normalize_motors
+from .ev3 import EV3, find_ev3_ports, friendly_error, motors_mask
 from .inputs import ACTIONS, HOLD_ACTIONS, Command, Gamepads, Keyboard, merge
 
 MOCK_PORT = "mock"
+TEST_SPEED, TEST_SECONDS = 30, 0.6  # botão "Testar" da aba Motores
 
 
 class Controller:
@@ -39,8 +41,10 @@ class Controller:
         self.ui_pressed: set[str] = set()   # toques na interface (ex.: botão Buzina)
         self.prev_held: set[str] = set()
         self.cmd = Command()
-        self.speeds = self.drive.speeds(Command())
+        self.speeds, self.summary = self.drive.compute(Command())
         self.last_sent = None
+        self.test: tuple[str, float] | None = None  # (porta, até quando) do botão Testar
+        self.pending_motors: dict | None = None     # salva, mas ainda não aplicada pelo loop
 
         self.log = deque(maxlen=300)
         self.log_id = 0
@@ -99,6 +103,20 @@ class Controller:
     def set_level(self, index: int) -> None:
         self.requests.put(("level", index))
 
+    def set_motors(self, motors: dict, save: bool = True) -> dict:
+        """Aplica e grava a configuração dos motores. Lança ValueError se for inválida."""
+        motors = normalize_motors(motors)
+        if save:
+            save_settings({"motors": motors})
+        with self.lock:
+            self.pending_motors = motors  # a tela já mostra a nova configuração
+        self.requests.put(("motors", motors))
+        return motors
+
+    def test_motor(self, port: str) -> None:
+        if port in PORTS:
+            self.requests.put(("test", port))
+
     def scan(self) -> list[dict]:
         """Procura as portas e descreve cada uma para a interface."""
         connected = self.robot.port if self.robot and self.robot.connected else None
@@ -118,7 +136,6 @@ class Controller:
         with self.lock:
             robot = self.robot if self.robot and self.robot.connected else None
             pads = self.gamepads.read() if self.gamepads else []
-            m = self.config["motors"]
             return {
                 "connection": {
                     "status": self.status,
@@ -127,8 +144,10 @@ class Controller:
                     "battery": round(robot.battery, 2) if robot else None,
                     "message": self.message,
                 },
-                "motors": {side: {"port": m[side], "speed": self.speeds[m[side]]}
-                           for side in ("left", "right", "aux")},
+                "drive": self.summary,
+                "setup": {"motors": self.pending_motors or self.drive.motors,
+                          "warnings": motor_warnings(self.pending_motors or self.drive.motors),
+                          "testing": self.test[0] if self.test else None},
                 "brake": "brake" in self.cmd.held,
                 "level": self.drive.level,
                 "levels": self.drive.levels,
@@ -142,7 +161,7 @@ class Controller:
     # --- Loop ------------------------------------------------------------------------
     def tick(self, now: float) -> None:
         """Uma iteração: atende pedidos, (re)conecta, lê entradas e envia ao robô."""
-        self._handle_requests()
+        self._handle_requests(now)
         if self.port and not self._online() and now >= self.next_attempt:
             self._try_connect(now)
 
@@ -160,20 +179,30 @@ class Controller:
             if action in pressed and self.drive.change_level(step):
                 self._level_beep()
 
-        speeds = self.drive.speeds(cmd)
+        speeds, summary = self.drive.compute(cmd)
         with self.lock:
-            self.cmd, self.speeds = cmd, speeds
+            self.cmd, self.speeds, self.summary = cmd, speeds, summary
+
+        if self.test:  # durante o teste de um motor, não manda outros comandos
+            if now >= self.test[1]:
+                port = self.test[0]
+                self._send(f"fim do teste {port}", lambda r: r.stop(motors_mask(port)))
+                with self.lock:
+                    self.test, self.last_sent = None, None
+            return
 
         brake = "brake" in cmd.held
-        if self._online() and (speeds, brake) != self.last_sent:
+        used = self.drive.used_ports
+        if self._online() and used and (speeds, brake) != self.last_sent:
             if brake:
-                ok = self._send("freio", lambda r: r.stop(brake=True))
+                ok = self._send("freio", lambda r: r.stop(motors_mask("".join(used)), brake=True))
             else:
-                ok = self._send(describe(speeds), lambda r: r.set_speeds(speeds))
+                hold = self.drive.brake_ports
+                ok = self._send(describe(speeds), lambda r: r.set_speeds(speeds, brake=hold))
             if ok:
                 self.last_sent = (speeds, brake)
 
-    def _handle_requests(self) -> None:
+    def _handle_requests(self, now: float) -> None:
         while not self.requests.empty():
             kind, value = self.requests.get_nowait()
             if kind == "connect":
@@ -184,6 +213,22 @@ class Controller:
                 self._set_status("disconnected", "")
             elif kind == "level" and self.drive.set_level(value):
                 self._level_beep()
+            elif kind == "motors":
+                # Nova configuração: para tudo e passa a usar os novos papéis das portas.
+                self._send("nova configuração de motores: parar tudo", lambda r: r.stop())
+                with self.lock:
+                    self.drive = Drive(value, self.config["drive"], level=self.drive.level)
+                    self.config["motors"] = value
+                    self.last_sent = None
+                    if self.pending_motors == value:
+                        self.pending_motors = None
+                self._add_log("info", "configuração de motores aplicada", "")
+            elif kind == "test" and self._online():
+                m = self.drive.motors[value]
+                speed = -TEST_SPEED if m["invert"] else TEST_SPEED
+                if self._send(f"teste do motor {value}", lambda r: r.set_speeds({value: speed})):
+                    with self.lock:
+                        self.test = (value, now + TEST_SECONDS)
 
     def _online(self) -> bool:
         return self.robot is not None and self.robot.connected

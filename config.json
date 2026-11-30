@@ -1,11 +1,9 @@
 {
   "motors": {
-    "left": "B",
-    "right": "C",
-    "aux": "A",
-    "invert_left": false,
-    "invert_right": false,
-    "aux_speed": 50
+    "A": {"role": "mechanism", "name": "Garra", "slot": 1, "speed": 50, "invert": false, "brake": true},
+    "B": {"role": "left", "name": "Roda esquerda", "invert": false},
+    "C": {"role": "right", "name": "Roda direita", "invert": false},
+    "D": {"role": "none", "name": "", "slot": 2, "speed": 50, "invert": false, "brake": false}
   },
   "drive": {
     "speed_levels": [30, 50, 75, 100],
@@ -22,8 +20,10 @@
     "right": ["KeyD", "ArrowRight"],
     "brake": ["Space"],
     "horn": ["KeyH"],
-    "aux_forward": ["KeyE"],
-    "aux_backward": ["KeyQ"],
+    "mech1_forward": ["KeyE"],
+    "mech1_backward": ["KeyQ"],
+    "mech2_forward": ["KeyC"],
+    "mech2_backward": ["KeyZ"],
     "speed_up": ["Equal", "NumpadAdd", "KeyR"],
     "speed_down": ["Minus", "NumpadSubtract", "KeyF"]
   },
@@ -33,20 +33,20 @@
       "match": ["xbox", "xinput"],
       "triggers": [5, 2],
       "dpad": "hat",
-      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "4": "aux_backward", "5": "aux_forward"}
+      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "4": "mech1_backward", "5": "mech1_forward", "6": "mech2_backward", "7": "mech2_forward"}
     },
     {
       "name": "PS4",
       "match": ["ps4", "dualshock", "wireless controller"],
       "triggers": [5, 4],
       "dpad": [11, 12, 13, 14],
-      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "9": "aux_backward", "10": "aux_forward"}
+      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "9": "mech1_backward", "10": "mech1_forward", "4": "mech2_backward", "6": "mech2_forward"}
     },
     {
       "name": "SNES",
       "match": ["snes", "super nintendo", "famicom", "usb gamepad", "generic usb", "retro"],
       "dpad": "hat",
-      "buttons": {"1": "horn", "2": "brake", "3": "speed_down", "0": "speed_up", "4": "aux_backward", "5": "aux_forward"}
+      "buttons": {"1": "horn", "2": "brake", "3": "speed_down", "0": "speed_up", "4": "mech1_backward", "5": "mech1_forward", "8": "mech2_backward", "9": "mech2_forward"}
     },
     {
       "name": "Genérico",

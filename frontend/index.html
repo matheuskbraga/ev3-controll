@@ -21,6 +21,11 @@
         <div class="ds-muted ds-text-sm">Bancada de controle</div>
       </div>
     </div>
+    <!-- Abas: js/views/tabs.js -->
+    <nav class="ds-tabs" role="tablist" aria-label="Seções">
+      <button id="tab-btn-control" type="button" role="tab" aria-selected="true" aria-controls="tab-control">Controle</button>
+      <button id="tab-btn-motors" type="button" role="tab" aria-selected="false" aria-controls="tab-motors">Motores</button>
+    </nav>
     <div class="ds-cluster">
       <div id="input-list" class="ds-cluster" aria-label="Entradas: teclado e controles"></div>
       <span id="status-pill" class="ds-pill" role="status"><span class="ds-dot"></span><span id="status-text">Desconectado</span></span>
@@ -29,7 +34,7 @@
     </div>
   </header>
 
-  <main class="ds-main">
+  <main id="tab-control" class="ds-main" role="tabpanel" aria-labelledby="tab-btn-control">
     <!-- Escolha da central: js/views/ports.js -->
     <section class="ds-card">
       <h2 class="ds-eyebrow">01 · Central</h2>
@@ -72,14 +77,30 @@
           <div id="levels" class="ds-segmented"></div>
         </div>
         <div class="ds-field ds-field--grow">
-          <div id="aux-label" class="ds-field__label">Motor auxiliar</div>
-          <div id="aux-value" class="ds-field__value">0 · parado</div>
+          <div class="ds-field__label">Mecanismos</div>
+          <div id="mech-list" class="ds-mechs"></div>
         </div>
         <button id="btn-horn" class="ds-btn" type="button">Buzina <span class="ds-kbd">H</span></button>
         <button id="btn-brake" class="ds-btn ds-btn--primary" type="button" aria-pressed="false">Freio <span class="ds-kbd">Espaço</span></button>
       </div>
     </section>
   </main>
+
+  <!-- Configuração dos motores: js/views/motors.js -->
+  <section id="tab-motors" class="ds-card ds-setup" role="tabpanel" aria-labelledby="tab-btn-motors" hidden>
+    <div class="ds-section-head">
+      <h2 class="ds-eyebrow">Motores · o que está ligado em cada porta</h2>
+      <div class="ds-muted ds-text-sm">Use <b>Testar</b> para descobrir qual motor gira em cada porta.</div>
+    </div>
+    <div id="motor-grid" class="ds-motor-grid"></div>
+    <div class="ds-savebar">
+      <div id="motor-message" class="ds-alert" role="status"></div>
+      <div class="ds-actions">
+        <button id="btn-motors-reset" class="ds-btn ds-btn--ghost" type="button" disabled>Desfazer alterações</button>
+        <button id="btn-motors-save" class="ds-btn ds-btn--primary" type="button" disabled>Salvar e aplicar</button>
+      </div>
+    </div>
+  </section>
 
   <!-- Bytes enviados e recebidos: js/views/console.js -->
   <section class="ds-console" aria-label="Console de bytes">
@@ -88,7 +109,7 @@
   </section>
 
   <footer class="ds-footer">
-    <span>Teclado: <span class="ds-kbd">W A S D</span> ou setas · <span class="ds-kbd">Espaço</span> freio · <span class="ds-kbd">H</span> buzina · <span class="ds-kbd">Q</span>/<span class="ds-kbd">E</span> motor auxiliar · <span class="ds-kbd">+</span>/<span class="ds-kbd">−</span> velocidade · controles Xbox, PS4 e SNES aparecem sozinhos no topo</span>
+    <span>Teclado: <span class="ds-kbd">W A S D</span> ou setas · <span class="ds-kbd">Espaço</span> freio · <span class="ds-kbd">H</span> buzina · <span class="ds-kbd">Q</span>/<span class="ds-kbd">E</span> mecanismo 1 · <span class="ds-kbd">Z</span>/<span class="ds-kbd">C</span> mecanismo 2 · <span class="ds-kbd">+</span>/<span class="ds-kbd">−</span> velocidade</span>
     <span id="app-version"></span>
   </footer>
 </div>

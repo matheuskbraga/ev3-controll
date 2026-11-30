@@ -16,7 +16,7 @@ class Api:
     def info(self) -> dict:
         c = self._controller.config
         keys = sorted({code for codes in c["keyboard"].values() for code in codes})
-        return {"version": __version__, "motors": c["motors"], "levels": c["drive"]["speed_levels"], "keys": keys}
+        return {"version": __version__, "levels": c["drive"]["speed_levels"], "keys": keys}
 
     def state(self, since: int = 0) -> dict:
         return self._controller.snapshot(int(since or 0))
@@ -49,3 +49,17 @@ class Api:
 
     def set_level(self, index: int) -> None:
         self._controller.set_level(int(index))
+
+    def set_motors(self, motors: dict) -> dict:
+        """Aba Motores: valida, aplica e grava. Devolve {"ok", "motors"} ou {"ok": False, "error"}."""
+        try:
+            return {"ok": True, "motors": self._controller.set_motors(motors)}
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        except OSError as exc:
+            return {"ok": False, "error": f"Não foi possível gravar a configuração: {exc}"}
+
+    def test_motor(self, port: str) -> None:
+        """Gira a porta por meio segundo, para descobrir qual motor é qual."""
+        if isinstance(port, str):
+            self._controller.test_motor(port.upper())

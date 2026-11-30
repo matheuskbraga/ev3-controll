@@ -141,13 +141,19 @@ class EV3:
         self.name = data[4:20].split(b"\0")[0].decode("utf-8", "replace")
         return self.name, self.battery
 
-    def set_speeds(self, speeds: dict[str, int], brake: bool = False) -> None:
-        """Ex.: set_speeds({"B": 50, "C": -50}). Velocidade 0 para o motor."""
+    def set_speeds(self, speeds: dict[str, int], brake: bool | set[str] = False) -> None:
+        """Ex.: set_speeds({"B": 50, "C": -50}). Velocidade 0 para o motor.
+
+        ``brake``: True trava todos ao parar; um conjunto de portas trava só essas
+        (ex.: a garra, para continuar segurando o objeto).
+        """
         ops = b"".join(
-            op_speed(MOTOR_PORTS[p], s) if s else op_stop(MOTOR_PORTS[p], brake)
+            op_speed(MOTOR_PORTS[p], s) if s
+            else op_stop(MOTOR_PORTS[p], brake if isinstance(brake, bool) else p in brake)
             for p, s in speeds.items()
         )
-        self.send(ops)
+        if ops:
+            self.send(ops)
 
     def stop(self, mask: int = ALL_MOTORS, brake: bool = False) -> None:
         self.send(op_stop(mask, brake))

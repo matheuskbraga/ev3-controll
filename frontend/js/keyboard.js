@@ -5,8 +5,14 @@
 export function setupKeyboard(backend, boundKeys) {
   const bound = new Set(boundKeys);
 
+  // Campos de texto/seleção (aba Motores): as teclas digitam, não dirigem o robô.
+  const typing = (target) => target instanceof HTMLElement
+    && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+        && !['checkbox', 'radio'].includes(target.type));
+
   const handle = (event, down) => {
     if (!bound.has(event.code) || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (down && typing(event.target)) return;
     event.preventDefault(); // evita rolar a página ou "clicar" no botão em foco com Espaço
     if (event.repeat) return;
     backend.key(event.code, down);

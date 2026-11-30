@@ -47,8 +47,10 @@ Visual técnico e claro, como papel de projeto. CSS puro, sem dependências.
 | Botões | `ds-btn` (`--primary`, `--ghost`), `ds-actions`, `ds-segmented` |
 | Estado | `ds-pill` (`--ok`, `--busy`, `--error`), `ds-dot`, `ds-chip` (`--active`), `ds-readout`, `ds-alert` (`--error`), `ds-empty`, `ds-dimmed` |
 | Listas | `ds-port` (+ `__body`, `__title`, `__meta`, `__hint`), `ds-icon` |
-| Tração | `ds-drive`, `ds-motor`, `ds-meter` (valor em `--value`, de -100 a 100), `ds-joystick` (`--x`/`--y`, de -1 a 1), `ds-toolbar`, `ds-field` |
+| Tração | `ds-drive`, `ds-motor`, `ds-meter` (valor em `--value`, de -100 a 100), `ds-joystick` (`--x`/`--y`, de -1 a 1), `ds-toolbar`, `ds-field` (`--grow`) |
 | Console | `ds-console` (+ `__head`, `__lines`, `__line`, `__time`, `__note`) |
+| Abas e formulários | `ds-tabs`, `ds-setup`, `ds-motor-grid`, `ds-motor-card` (`--off`, `--testing`), `ds-port-badge`, `ds-choice`, `ds-form-row`, `ds-input`, `ds-range`, `ds-check`, `ds-check-row`, `ds-field--inline`, `ds-btn--sm`, `ds-savebar`, `ds-alert--ok` |
+| Mecanismos | `ds-mechs`, `ds-mech` (`--active`) |
 | Animação | `ds-anim-pulse` (conectado), `ds-anim-searching` (procurando), `ds-anim-enter` (linha nova) |
 
 ## Licença das fontes

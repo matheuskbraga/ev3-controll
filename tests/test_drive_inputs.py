@@ -1,24 +1,62 @@
 """Direção (velocidades dos motores) e leitura das entradas."""
 
-from backend.config import load_config
-from backend.drive import Drive, describe
+import pytest
+
+from backend.config import load_config, migrate
+from backend.drive import Drive, describe, motor_warnings, normalize_motors
 from backend.inputs import Command, Keyboard, deadzone, merge, pick_profile, read_pad
 
 CONFIG = load_config()
 
 
-def make_drive(level=3):
-    drive = Drive(CONFIG["motors"], CONFIG["drive"])
-    drive.set_level(level)
-    return drive
+def make_drive(level=3, motors=None):
+    return Drive(motors or CONFIG["motors"], CONFIG["drive"], level=level)
 
 
-def test_speeds_forward_turn_aux_and_brake():
-    d = make_drive()  # 100%
-    assert d.speeds(Command(throttle=1)) == {"B": 100, "C": 100, "A": 0}
-    assert d.speeds(Command(steering=1)) == {"B": 60, "C": -60, "A": 0}  # gira no lugar
-    assert d.speeds(Command(held={"aux_forward"}))["A"] == 50
-    assert d.speeds(Command(throttle=1, held={"brake"})) == {"B": 0, "C": 0, "A": 0}
+def test_default_ports_drive_and_claw():
+    d = make_drive()  # 100%: B esquerda, C direita, A garra (mecanismo 1)
+    assert d.compute(Command(throttle=1))[0] == {"A": 0, "B": 100, "C": 100}
+    assert d.compute(Command(steering=1))[0] == {"A": 0, "B": 60, "C": -60}  # gira no lugar
+    assert d.compute(Command(held={"mech1_forward"}))[0]["A"] == 50
+    assert d.compute(Command(throttle=1, held={"brake"}))[0] == {"A": 0, "B": 0, "C": 0}
+    assert d.used_ports == ["A", "B", "C"] and d.brake_ports == {"A"}  # a garra segura ao parar
+
+
+def test_four_wheel_robot_two_claws_and_invert():
+    motors = {
+        "A": {"role": "left"}, "B": {"role": "left", "invert": True},
+        "C": {"role": "right"}, "D": {"role": "mechanism", "slot": 2, "speed": 80, "name": "Braço"},
+    }
+    speeds, summary = make_drive(motors=motors).compute(Command(throttle=1, held={"mech2_backward"}))
+    assert speeds == {"A": 100, "B": -100, "C": 100, "D": -80}
+    assert summary["left"] == {"ports": "AB", "speed": 100}  # a tela mostra a intenção, sem a inversão
+    assert summary["mechanisms"] == [{"port": "D", "slot": 2, "name": "Braço", "speed": -80}]
+
+
+def test_unused_ports_are_never_touched():
+    motors = {"B": {"role": "left"}, "C": {"role": "right"}}
+    assert set(make_drive(motors=motors).compute(Command(throttle=1))[0]) == {"B", "C"}
+
+
+def test_normalize_validates_and_fills_defaults():
+    m = normalize_motors({"A": {"role": "mechanism", "speed": 500, "name": "  Garra  "}})
+    assert m["A"] == {"role": "mechanism", "name": "Garra", "invert": False, "speed": 100, "brake": False, "slot": 1}
+    assert m["D"]["role"] == "none"
+    with pytest.raises(ValueError):
+        normalize_motors({"A": {"role": "voar"}})
+    with pytest.raises(ValueError):
+        normalize_motors({"A": {"role": "mechanism", "slot": 3}})
+    assert motor_warnings(m)  # sem tração: avisa
+
+
+def test_migrates_version_1_config():
+    old = {"motors": {"left": "C", "right": "B", "aux": "D", "invert_left": True, "aux_speed": 30},
+           "keyboard": {"aux_forward": ["KeyE"]}, "gamepads": [{"buttons": {"5": "aux_forward"}}]}
+    new = migrate(old)
+    assert new["motors"]["C"]["role"] == "left" and new["motors"]["C"]["invert"] is True
+    assert new["motors"]["D"] == {"role": "mechanism", "name": "Garra", "slot": 1, "speed": 30}
+    assert new["keyboard"] == {"mech1_forward": ["KeyE"]}
+    assert new["gamepads"][0]["buttons"] == {"5": "mech1_forward"}
 
 
 def test_levels_are_clamped():
@@ -36,7 +74,7 @@ def test_describe():
 def test_keyboard_uses_physical_key_codes():
     kb = Keyboard(CONFIG["keyboard"])
     assert kb.set_key("KeyW", True) and kb.set_key("Space", True)
-    assert not kb.set_key("KeyZ", True)  # tecla sem função
+    assert not kb.set_key("KeyX", True)  # tecla sem função
     cmd = kb.read()
     assert (cmd.throttle, cmd.held, cmd.source) == (1, {"brake"}, "Teclado")
     kb.release_all()

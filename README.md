@@ -21,7 +21,9 @@ computador, copie a pasta `dist/EV3 Controller` inteira; ela não precisa de Pyt
    (código `1234`).
 2. Abra o app. Ele procura as portas sozinho e marca a central EV3 como **Recomendada**.
    Escolha a porta e clique em **Conectar**. O robô bipa.
-3. Dirija com WASD/setas ou com o controle.
+3. Na aba **Motores**, diga o que está ligado em cada porta (veja abaixo). O padrão é
+   B = roda esquerda, C = roda direita, A = garra.
+4. Volte à aba **Controle** e dirija com WASD/setas ou com o controle.
 
 | Ação | Teclado | Xbox | PS4 | SNES |
 |---|---|---|---|---|
@@ -30,9 +32,27 @@ computador, copie a pasta `dist/EV3 Controller` inteira; ela não precisa de Pyt
 | Freio (segurar) | Espaço | B | ○ | B |
 | Buzina | H | A | ✕ | A |
 | Velocidade − / + | `-` `+` (ou F / R) | X / Y | □ / △ | Y / X |
-| Motor auxiliar ◄ / ► | Q / E | LB / RB | L1 / R1 | L / R |
+| Mecanismo 1 ◄ / ► | Q / E | LB / RB | L1 / R1 | L / R |
+| Mecanismo 2 ◄ / ► | Z / C | Back / Start | Share / Options | Select / Start |
 
 O teclado vale com a janela em foco (ao sair dela, o robô para). Os controles valem sempre.
+
+### Aba Motores
+
+Para cada porta (A–D), escolha a função:
+
+| Função | Para quê |
+|---|---|
+| **Tração esq.** / **Tração dir.** | Rodas. Um lado pode ter mais de um motor (robô de 4 rodas) |
+| **Mecanismo** | Garra, braço, elevador... Dê um nome e escolha o controle: Mecanismo 1 (Q/E) ou 2 (Z/C), e a velocidade |
+| **Sem uso** | O app nunca mexe nessa porta |
+
+- **Testar** gira o motor por meio segundo, para descobrir qual motor está em cada porta.
+- **Inverter** troca o sentido (motor montado ao contrário).
+- **Segurar ao parar** trava o motor quando para, útil para a garra não soltar o objeto.
+
+**Salvar e aplicar** para os motores por segurança e passa a valer na hora. A configuração fica
+gravada em `ev3-settings.json` (ao lado do `.exe`) e volta na próxima vez que abrir o app.
 
 ## Desenvolver
 
@@ -59,7 +79,7 @@ build.py                 gera o executável (PyInstaller) e o atalho
 backend/
   ev3.py                 protocolo do EV3, porta serial Bluetooth, busca de centrais
   inputs.py              teclado + controles (pygame em thread própria) -> Command
-  drive.py               Command -> velocidade de cada motor
+  drive.py               função de cada porta (tração/mecanismo) e Command -> velocidade de cada motor
   controller.py          loop de 30 Hz: conexão/reconexão, entradas, envio, console
   api.py                 métodos que a interface chama (window.pywebview.api)
   config.py              caminhos do app e leitura da configuração
@@ -68,7 +88,7 @@ frontend/
   js/main.js             liga tudo e atualiza a tela a cada 50 ms
   js/backend.js          conexão com o Python (ou simulador, no navegador)
   js/keyboard.js         envia teclas ao backend
-  js/views/              uma parte da tela por arquivo: header, ports, inputs, drive, console
+  js/views/              uma parte da tela por arquivo: tabs, header, ports, inputs, drive, motors, console
   design-system/         tokens, fontes locais, animações e componentes (veja o README de lá)
 tests/                   testes do protocolo, entradas, direção e controller
 assets/icon.ico          ícone do app
@@ -89,8 +109,9 @@ cliques e teclas. Toda a comunicação com o robô acontece numa única thread (
   `main.js` e use só classes do design system.
 - **Novo dado na tela:** inclua em `Controller.snapshot()`; ele chega em `render…(state)`.
 
-No `.exe`, o `config.json` ao lado do executável tem prioridade sobre o interno: dá para ajustar
-sem gerar de novo.
+Ordem da configuração: `config.json` interno → `config.json` ao lado do `.exe` (ajustes
+manuais) → `ev3-settings.json` (gravado pela aba Motores). Configurações da versão 1.0 são
+convertidas automaticamente.
 
 ## Licença
 

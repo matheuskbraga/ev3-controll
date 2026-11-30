@@ -8,4 +8,4 @@
     config.py      caminhos do app e configuração
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
