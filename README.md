@@ -1,58 +1,54 @@
 # EV3 Controller
 
-Aplicativo desktop (Windows, funciona **offline**) para controlar um robô LEGO EV3 pelo
-**teclado** ou por **controle de Xbox, PS4 ou SNES USB**, via Bluetooth. Nada precisa ser
-instalado no robô: o app envia *direct commands*, o bytecode que o firmware original do EV3 executa.
+Aplicativo desktop (Windows, funciona **offline**) para controlar um robô LEGO EV3 por
+**controle de Xbox, PS4 ou SNES USB** (e pelo teclado, se você configurar), via Bluetooth.
+Nada precisa ser instalado no robô: o app envia *direct commands*, o bytecode que o firmware
+original do EV3 executa.
 
 ```
- Controle / teclado ─► backend Python ─► bytes (direct commands) ─► Bluetooth ─► EV3 ─► motores
-                            ▲  │
-          cliques, teclas   │  ▼  estado (motores, conexão, console)
-                        interface (janela desktop)
+ Controle / teclado ─► componentes (left_x, a, rt, key:w...) ─► mapeamento ─► bytes ─► Bluetooth ─► EV3 ─► motores
 ```
 
 ## Usar
 
-**Versão instalada:** abra o atalho **EV3 Controller** na área de trabalho. Para levar a outro
-computador, copie a pasta `dist/EV3 Controller` inteira; ela não precisa de Python nem de internet.
+**Instalar:** execute `EV3-Controller-Instalador-<versão>.exe` (Windows 10 ou 11, 64 bits). Não
+precisa de Python, internet nem senha de administrador.
 
-1. Pareie o EV3 no Bluetooth do Windows (uma vez por computador): no EV3, **Settings → Bluetooth**
-   ligado e *Visibility* ligada; no Windows, **Configurações → Bluetooth → Adicionar dispositivo**
-   (código `1234`).
-2. Abra o app. Ele procura as portas sozinho e marca a central EV3 como **Recomendada**.
-   Escolha a porta e clique em **Conectar**. O robô bipa.
-3. Na aba **Motores**, diga o que está ligado em cada porta (veja abaixo). O padrão é
-   B = roda esquerda, C = roda direita, A = garra.
-4. Volte à aba **Controle** e dirija com WASD/setas ou com o controle.
+Pareie o EV3 no Bluetooth do Windows uma vez por computador: no EV3, **Settings → Bluetooth**
+ligado e *Visibility* ligada; no Windows, **Configurações → Bluetooth → Adicionar dispositivo**
+(código `1234`). O app tem três telas, na barra lateral:
 
-| Ação | Teclado | Xbox | PS4 | SNES |
-|---|---|---|---|---|
-| Mover | WASD / setas | analógico esq. / D-pad | analógico esq. / D-pad | D-pad |
-| Frente / ré | W / S | RT / LT | R2 / L2 | — |
-| Freio (segurar) | Espaço | B | ○ | B |
-| Buzina | H | A | ✕ | A |
-| Velocidade − / + | `-` `+` (ou F / R) | X / Y | □ / △ | Y / X |
-| Mecanismo 1 ◄ / ► | Q / E | LB / RB | L1 / R1 | L / R |
-| Mecanismo 2 ◄ / ► | Z / C | Back / Start | Share / Options | Select / Start |
-
-O teclado vale com a janela em foco (ao sair dela, o robô para). Os controles valem sempre.
-
-### Aba Motores
-
-Para cada porta (A–D), escolha a função:
-
-| Função | Para quê |
+| Tela | Para quê |
 |---|---|
-| **Tração esq.** / **Tração dir.** | Rodas. Um lado pode ter mais de um motor (robô de 4 rodas) |
-| **Mecanismo** | Garra, braço, elevador... Dê um nome e escolha o controle: Mecanismo 1 (Q/E) ou 2 (Z/C), e a velocidade |
-| **Sem uso** | O app nunca mexe nessa porta |
+| **Conexão** | Procura as portas, marca a central EV3 como *Recomendada* e conecta (reconecta sozinho se cair). Mostra bateria e o console de bytes. |
+| **Monitoramento** | Tração (barras dos dois lados e posição do comando), velocidade máxima, o que cada motor recebe, botões Buzina e PARAR, e cada controle conectado com analógicos, gatilhos e botões acendendo ao vivo. |
+| **Configuração** | O que cada parte do controle faz com os motores (abaixo). |
 
-- **Testar** gira o motor por meio segundo, para descobrir qual motor está em cada porta.
-- **Inverter** troca o sentido (motor montado ao contrário).
-- **Segurar ao parar** trava o motor quando para, útil para a garra não soltar o objeto.
+### Configuração padrão
+
+O robô **só anda com o analógico esquerdo**, nos motores **B** (esquerda) e **C** (direita).
+Nenhum outro botão, gatilho ou tecla faz nada até você configurar.
+
+### Personalizar
+
+- **Tração:** liga/desliga; modo *Arcade* (um comando faz frente/ré e curva: analógico
+  esquerdo ou direito, direcional, W A S D ou setas) ou *Tanque* (analógico esquerdo ↕ move a
+  esquerda, o direito ↕ move a direita); quais portas são de cada lado (pode ser mais de uma,
+  para robôs de 4 rodas); quanto o robô vira.
+- **Mapeamentos:** ligue qualquer componente a uma ação. Clique em **Detectar** e aperte o
+  botão, gatilho, analógico ou tecla que quiser.
+  - *Girar motor* numa porta: analógicos e gatilhos giram **proporcionalmente**; botões e teclas
+    giram na velocidade escolhida enquanto estiverem apertados. Use dois botões (um com
+    *Inverter*) para abrir e fechar uma garra.
+  - *Freio* (enquanto segura), *Buzina*, *Mais velocidade*, *Menos velocidade*.
+- **Portas:** *Inverter* (motor montado ao contrário), *Segurar ao parar* (trava o motor, útil
+  para a garra não soltar o objeto) e **Testar** (gira a porta por meio segundo).
 
 **Salvar e aplicar** para os motores por segurança e passa a valer na hora. A configuração fica
-gravada em `ev3-settings.json` (ao lado do `.exe`) e volta na próxima vez que abrir o app.
+em `ev3-settings.json` (ao lado do `.exe`) e volta na próxima vez que o app abrir.
+**Restaurar padrão** volta ao analógico esquerdo em B e C.
+
+O teclado vale com a janela em foco; ao sair dela, as teclas são soltas. Os controles valem sempre.
 
 ## Desenvolver
 
@@ -61,64 +57,58 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 
-python app.py --mock     # abre o app com um EV3 simulado na lista (testar sem robô)
-python app.py --debug    # com ferramentas de desenvolvedor na janela
-pytest                   # testes
-python build.py --atalho # gera o .exe em dist/ e cria o atalho na área de trabalho
+python app.py --mock          # abre o app com um EV3 simulado na lista (testar sem robô)
+pytest                        # testes
+python build.py --atalho      # gera o .exe em dist/ e cria o atalho na área de trabalho
+python build.py --instalador  # gera o instalador em dist/ (requer o Inno Setup 6)
 ```
-
-Para mexer só no visual, sirva a pasta `frontend` (`python -m http.server -d frontend`) e abra no
-navegador: sem o Python por trás, a interface usa um simulador próprio (`frontend/js/demo.js`).
 
 ## Estrutura
 
 ```
-app.py                   ponto de entrada: abre a janela desktop
-config.json              motores, velocidades, teclas e perfis de controle
-build.py                 gera o executável (PyInstaller) e o atalho
+app.py                   ponto de entrada: cria o Controller e abre a janela
+config.json              níveis de velocidade, configuração padrão dos controles e perfis de controle
+build.py                 gera o executável (PyInstaller), o atalho e o instalador
+installer.iss            definição do instalador (Inno Setup)
 backend/
   ev3.py                 protocolo do EV3, porta serial Bluetooth, busca de centrais
-  inputs.py              teclado + controles (pygame em thread própria) -> Command
-  drive.py               função de cada porta (tração/mecanismo) e Command -> velocidade de cada motor
+  inputs.py              controles (pygame, thread própria) e teclado -> componentes com nome
+  mapping.py             componentes -> velocidade de cada porta (tração, mapeamentos, portas)
   controller.py          loop de 30 Hz: conexão/reconexão, entradas, envio, console
-  api.py                 métodos que a interface chama (window.pywebview.api)
-  config.py              caminhos do app e leitura da configuração
-frontend/
-  index.html             a tela
-  js/main.js             liga tudo e atualiza a tela a cada 50 ms
-  js/backend.js          conexão com o Python (ou simulador, no navegador)
-  js/keyboard.js         envia teclas ao backend
-  js/views/              uma parte da tela por arquivo: tabs, header, ports, inputs, drive, motors, console
-  design-system/         tokens, fontes locais, animações e componentes (veja o README de lá)
-tests/                   testes do protocolo, entradas, direção e controller
+  config.py              caminhos do app, leitura e gravação da configuração
+frontend/                interface em CustomTkinter (esboço 1)
+  window.py              janela, barra lateral e atualização a cada 50 ms
+  screens/connection.py  Tela 1 · Conexão
+  screens/monitor.py     Tela 2 · Monitoramento
+  screens/settings.py    Tela 3 · Configuração
+  widgets.py, theme.py   desenhos ao vivo (barras, joystick) e cores
+  esboco-*.png           os 3 esboços de interface
+tests/                   testes do protocolo, entradas, mapeamento e controller
 assets/icon.ico          ícone do app
 ```
 
-**Regra de ouro:** toda a lógica fica no Python; a interface só mostra o estado e repassa
-cliques e teclas. Toda a comunicação com o robô acontece numa única thread (`controller.py`).
+**Regra de ouro:** a interface não tem lógica. Ela chama métodos do `Controller` (`connect`,
+`set_controls`, `test_motor`...) e desenha o que `Controller.snapshot()` devolve. Toda a
+comunicação com o robô acontece numa única thread (`controller.py`).
 
 ## Como estender
 
-- **Novo controle ou botões trocados:** adicione/edite um perfil em `gamepads` no `config.json`
-  (`match` = parte do nome do controle). O último perfil é usado para controles desconhecidos.
-- **Nova ação** (ex.: tocar uma música): crie o nome em `HOLD_ACTIONS` ou `PRESS_ACTIONS`
-  (`backend/inputs.py`), trate-o em `Controller.tick` e associe teclas/botões no `config.json`.
+- **Controle com botões trocados ou novo modelo:** edite/adicione um perfil em `gamepads` no
+  `config.json`. Cada perfil diz em que índice do pygame está cada componente (`axes`,
+  `triggers`, `buttons`, `dpad`); `match` é parte do nome do controle. A tela de Monitoramento
+  mostra ao vivo se cada botão acende no lugar certo.
+- **Nova ação** (ex.: tocar uma música): adicione em `ACTIONS` (`backend/mapping.py`) e trate-a
+  em `Controller.tick`. Ela aparece sozinha na lista da tela de Configuração.
 - **Novo comando do EV3** (ex.: ler um sensor): crie a função do opcode em `backend/ev3.py`
   e um método na classe `EV3`.
-- **Nova parte da tela:** crie `frontend/js/views/<nome>.js` com `mount…`/`render…`, chame em
-  `main.js` e use só classes do design system.
-- **Novo dado na tela:** inclua em `Controller.snapshot()`; ele chega em `render…(state)`.
+- **Novo dado na tela:** inclua em `Controller.snapshot()` e leia no `update_state` da tela.
 
 Ordem da configuração: `config.json` interno → `config.json` ao lado do `.exe` (ajustes
-manuais) → `ev3-settings.json` (gravado pela aba Motores). Configurações da versão 1.0 são
-convertidas automaticamente.
+manuais) → `ev3-settings.json` (gravado pela tela Configuração). Configurações de versões
+anteriores à 1.2 (funções das portas, teclas) são ignoradas e o padrão volta a valer.
 
 ## Licença
 
 Código sob a [licença MIT](LICENSE): pode ser usado, copiado, modificado e distribuído
 livremente, inclusive para fins comerciais, desde que o aviso de copyright seja mantido.
-
-As fontes em `frontend/design-system/fonts/` (Space Grotesk, IBM Plex Sans e IBM Plex Mono)
-têm licença própria, a [SIL Open Font License 1.1](https://openfontlicense.org).
 LEGO e MINDSTORMS são marcas da LEGO Group, que não patrocina nem endossa este projeto.
-

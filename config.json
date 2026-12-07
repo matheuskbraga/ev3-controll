@@ -1,58 +1,59 @@
 {
-  "motors": {
-    "A": {"role": "mechanism", "name": "Garra", "slot": 1, "speed": 50, "invert": false, "brake": true},
-    "B": {"role": "left", "name": "Roda esquerda", "invert": false},
-    "C": {"role": "right", "name": "Roda direita", "invert": false},
-    "D": {"role": "none", "name": "", "slot": 2, "speed": 50, "invert": false, "brake": false}
-  },
   "drive": {
     "speed_levels": [30, 50, 75, 100],
     "start_level": 1,
-    "turn_sensitivity": 0.6,
     "deadzone": 0.15,
     "rate_hz": 30,
     "reconnect_seconds": 3
   },
-  "keyboard": {
-    "forward": ["KeyW", "ArrowUp"],
-    "backward": ["KeyS", "ArrowDown"],
-    "left": ["KeyA", "ArrowLeft"],
-    "right": ["KeyD", "ArrowRight"],
-    "brake": ["Space"],
-    "horn": ["KeyH"],
-    "mech1_forward": ["KeyE"],
-    "mech1_backward": ["KeyQ"],
-    "mech2_forward": ["KeyC"],
-    "mech2_backward": ["KeyZ"],
-    "speed_up": ["Equal", "NumpadAdd", "KeyR"],
-    "speed_down": ["Minus", "NumpadSubtract", "KeyF"]
+  "controls": {
+    "drive": {"enabled": true, "mode": "arcade", "source": "left", "left": ["B"], "right": ["C"], "turn": 0.6},
+    "bindings": [],
+    "ports": {
+      "A": {"invert": false, "brake": false},
+      "B": {"invert": false, "brake": false},
+      "C": {"invert": false, "brake": false},
+      "D": {"invert": false, "brake": false}
+    }
   },
   "gamepads": [
     {
-      "name": "Xbox",
-      "match": ["xbox", "xinput"],
-      "triggers": [5, 2],
-      "dpad": "hat",
-      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "4": "mech1_backward", "5": "mech1_forward", "6": "mech2_backward", "7": "mech2_forward"}
+      "name": "Xbox 360",
+      "match": ["xbox 360", "xinput"],
+      "axes": {"left_x": 0, "left_y": 1, "right_x": 3, "right_y": 4},
+      "triggers": {"lt": 2, "rt": 5},
+      "buttons": {"a": 0, "b": 1, "x": 2, "y": 3, "lb": 4, "rb": 5, "back": 6, "start": 7, "ls": 8, "rs": 9},
+      "dpad": "hat"
+    },
+    {
+      "name": "Xbox One / Series",
+      "match": ["xbox"],
+      "axes": {"left_x": 0, "left_y": 1, "right_x": 2, "right_y": 3},
+      "triggers": {"lt": 4, "rt": 5},
+      "buttons": {"a": 0, "b": 1, "x": 2, "y": 3, "lb": 4, "rb": 5, "back": 6, "start": 7, "ls": 8, "rs": 9},
+      "dpad": "hat"
     },
     {
       "name": "PS4",
       "match": ["ps4", "dualshock", "wireless controller"],
-      "triggers": [5, 4],
-      "dpad": [11, 12, 13, 14],
-      "buttons": {"0": "horn", "1": "brake", "2": "speed_down", "3": "speed_up", "9": "mech1_backward", "10": "mech1_forward", "4": "mech2_backward", "6": "mech2_forward"}
+      "axes": {"left_x": 0, "left_y": 1, "right_x": 2, "right_y": 3},
+      "triggers": {"lt": 4, "rt": 5},
+      "buttons": {"a": 0, "b": 1, "x": 2, "y": 3, "back": 4, "start": 6, "ls": 7, "rs": 8, "lb": 9, "rb": 10},
+      "dpad": {"up": 11, "down": 12, "left": 13, "right": 14}
     },
     {
       "name": "SNES",
       "match": ["snes", "super nintendo", "famicom", "usb gamepad", "generic usb", "retro"],
-      "dpad": "hat",
-      "buttons": {"1": "horn", "2": "brake", "3": "speed_down", "0": "speed_up", "4": "mech1_backward", "5": "mech1_forward", "8": "mech2_backward", "9": "mech2_forward"}
+      "axes": {"left_x": 0, "left_y": 1},
+      "buttons": {"x": 0, "a": 1, "b": 2, "y": 3, "lb": 4, "rb": 5, "back": 8, "start": 9},
+      "dpad": "hat"
     },
     {
       "name": "Genérico",
       "match": [],
-      "dpad": "hat",
-      "buttons": {"0": "horn", "1": "brake"}
+      "axes": {"left_x": 0, "left_y": 1, "right_x": 2, "right_y": 3},
+      "buttons": {"a": 0, "b": 1, "x": 2, "y": 3, "lb": 4, "rb": 5, "back": 6, "start": 7},
+      "dpad": "hat"
     }
   ]
 }

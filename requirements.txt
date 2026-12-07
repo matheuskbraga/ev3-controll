@@ -1,4 +1,4 @@
-pywebview>=5.0
+customtkinter>=5.2
 pygame>=2.5
 pyserial>=3.5
 

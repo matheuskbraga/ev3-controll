@@ -1,6 +1,6 @@
 [project]
 name = "ev3-controller"
-version = "1.1.0"
+version = "1.2.0"
 description = "Aplicativo desktop para controlar o LEGO EV3 por Bluetooth com teclado ou controle"
 requires-python = ">=3.11"
 license = "MIT"

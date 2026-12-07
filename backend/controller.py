@@ -1,7 +1,7 @@
 """Coração do app: um loop que lê as entradas e comanda o EV3.
 
 Toda a comunicação com o robô acontece na thread do loop. A interface só faz
-pedidos (conectar, tecla pressionada, mudar velocidade...) e lê o estado.
+pedidos (conectar, tecla pressionada, salvar configuração...) e lê o estado com snapshot().
 """
 
 import queue
@@ -11,23 +11,25 @@ from collections import deque
 from datetime import datetime
 
 from .config import save_settings
-from .drive import PORTS, Drive, describe, motor_warnings, normalize_motors
 from .ev3 import EV3, find_ev3_ports, friendly_error, motors_mask
-from .inputs import ACTIONS, HOLD_ACTIONS, Command, Gamepads, Keyboard, merge
+from .inputs import Gamepads, Keyboard, merge
+from .mapping import PORTS, Mapper, describe, normalize_controls
 
 MOCK_PORT = "mock"
-TEST_SPEED, TEST_SECONDS = 30, 0.6  # botão "Testar" da aba Motores
+TEST_SPEED, TEST_SECONDS = 30, 0.6   # botão "Testar" de uma porta
+PRESS_ACTIONS = ("horn", "speed_up", "speed_down")
 
 
 class Controller:
     def __init__(self, config: dict, mock: bool = False, gamepads: bool = True):
         self.config = config
         self.mock = mock
-        self.drive = Drive(config["motors"], config["drive"])
-        self.keyboard = Keyboard(config["keyboard"])
-        self.gamepads = Gamepads(config["gamepads"], config["drive"]["deadzone"]) if gamepads else None
-        self.rate = config["drive"].get("rate_hz", 30)
-        self.reconnect_every = config["drive"].get("reconnect_seconds", 3)
+        drive = config["drive"]
+        self.mapper = Mapper(config["controls"], drive["speed_levels"], drive["start_level"])
+        self.keyboard = Keyboard()
+        self.gamepads = Gamepads(config["gamepads"], drive["deadzone"]) if gamepads else None
+        self.rate = drive.get("rate_hz", 30)
+        self.reconnect_every = drive.get("reconnect_seconds", 3)
 
         self.lock = threading.Lock()        # protege o estado lido pela interface
         self.requests = queue.Queue()       # pedidos da interface para o loop
@@ -37,14 +39,15 @@ class Controller:
         self.message = ""
         self.next_attempt = 0.0
 
-        self.ui_held: set[str] = set()      # ações seguradas na interface (ex.: botão Freio)
-        self.ui_pressed: set[str] = set()   # toques na interface (ex.: botão Buzina)
+        self.ui_held: set[str] = set()      # ações seguradas na tela (ex.: botão Parar)
+        self.ui_pressed: set[str] = set()   # toques na tela (ex.: botão Buzina)
         self.prev_held: set[str] = set()
-        self.cmd = Command()
-        self.speeds, self.summary = self.drive.compute(Command())
+        self.devices: list[dict] = []       # entradas ao vivo, para a tela de monitoramento
+        self.state: dict = {}
+        self.held: set[str] = set()
+        self.speeds, _, self.summary = self.mapper.compute({})
         self.last_sent = None
         self.test: tuple[str, float] | None = None  # (porta, até quando) do botão Testar
-        self.pending_motors: dict | None = None     # salva, mas ainda não aplicada pelo loop
 
         self.log = deque(maxlen=300)
         self.log_id = 0
@@ -82,8 +85,8 @@ class Controller:
     def disconnect(self) -> None:
         self.requests.put(("disconnect", None))
 
-    def key(self, code: str, down: bool) -> bool:
-        return self.keyboard.set_key(code, down)
+    def key(self, name: str, down: bool) -> None:
+        self.keyboard.set_key(name, down)
 
     def release_keys(self) -> None:
         self.keyboard.release_all()
@@ -91,34 +94,40 @@ class Controller:
             self.ui_held.clear()
 
     def hold(self, action: str, down: bool) -> None:
-        if action in HOLD_ACTIONS:
+        if action == "brake":
             with self.lock:
                 (self.ui_held.add if down else self.ui_held.discard)(action)
 
     def press(self, action: str) -> None:
-        if action in ACTIONS:
+        if action in PRESS_ACTIONS:
             with self.lock:
                 self.ui_pressed.add(action)
 
     def set_level(self, index: int) -> None:
         self.requests.put(("level", index))
 
-    def set_motors(self, motors: dict, save: bool = True) -> dict:
-        """Aplica e grava a configuração dos motores. Lança ValueError se for inválida."""
-        motors = normalize_motors(motors)
-        if save:
-            save_settings({"motors": motors})
-        with self.lock:
-            self.pending_motors = motors  # a tela já mostra a nova configuração
-        self.requests.put(("motors", motors))
-        return motors
-
     def test_motor(self, port: str) -> None:
         if port in PORTS:
             self.requests.put(("test", port))
 
+    @property
+    def controls(self) -> dict:
+        with self.lock:
+            return self.mapper.controls
+
+    def set_controls(self, controls: dict, save: bool = True) -> dict:
+        """Aplica (e grava) a configuração dos controles. Lança ValueError se for inválida."""
+        controls = normalize_controls(controls)
+        if save:
+            save_settings({"controls": controls})
+        with self.lock:  # troca já, para a tela mostrar o novo; o loop para os motores no próximo ciclo
+            self.mapper = Mapper(controls, self.mapper.levels, self.mapper.level)
+            self.config["controls"] = controls
+        self.requests.put(("controls", None))
+        return controls
+
     def scan(self) -> list[dict]:
-        """Procura as portas e descreve cada uma para a interface."""
+        """Procura as portas e descreve cada uma para a interface (demora alguns segundos)."""
         connected = self.robot.port if self.robot and self.robot.connected else None
         ports = [describe_port(p) for p in find_ev3_ports(skip_probe=frozenset({connected} - {None}))]
         for p in ports:
@@ -135,7 +144,6 @@ class Controller:
         """Estado atual para a interface; ``since`` = último id de log já recebido."""
         with self.lock:
             robot = self.robot if self.robot and self.robot.connected else None
-            pads = self.gamepads.read() if self.gamepads else []
             return {
                 "connection": {
                     "status": self.status,
@@ -144,17 +152,14 @@ class Controller:
                     "battery": round(robot.battery, 2) if robot else None,
                     "message": self.message,
                 },
+                "devices": self.devices,
+                "state": self.state,
+                "held": sorted(self.held),
+                "speeds": dict(self.speeds),
                 "drive": self.summary,
-                "setup": {"motors": self.pending_motors or self.drive.motors,
-                          "warnings": motor_warnings(self.pending_motors or self.drive.motors),
-                          "testing": self.test[0] if self.test else None},
-                "brake": "brake" in self.cmd.held,
-                "level": self.drive.level,
-                "levels": self.drive.levels,
-                "input": {"throttle": self.cmd.throttle, "steering": self.cmd.steering,
-                          "source": self.cmd.source},
-                "inputs": [{"name": "Teclado", "profile": ""}]
-                          + [{"name": name, "profile": prof} for name, prof, _ in pads],
+                "level": self.mapper.level,
+                "levels": self.mapper.levels,
+                "testing": self.test[0] if self.test else None,
                 "log": [entry for entry in self.log if entry["id"] > since],
             }
 
@@ -166,22 +171,25 @@ class Controller:
             self._try_connect(now)
 
         pads = self.gamepads.read() if self.gamepads else []
+        keys = self.keyboard.read()
+        state = merge([keys] + [p["state"] for p in pads])
         with self.lock:
-            cmd = merge([self.keyboard.read()] + [c for _, _, c in pads])
-            cmd.held |= self.ui_held
-            pressed = (cmd.held - self.prev_held) | self.ui_pressed
+            mapper = self.mapper
+            speeds, held, summary = mapper.compute(state)
+            held |= self.ui_held
+            pressed = (held - self.prev_held) | self.ui_pressed
             self.ui_pressed = set()
-            self.prev_held = set(cmd.held)
+            self.prev_held = set(held)
+            if "brake" in held:
+                speeds = {port: 0 for port in speeds}
+            self.devices = [{"name": "Teclado", "profile": "", "state": keys}] + pads
+            self.state, self.held, self.speeds, self.summary = state, held, speeds, summary
 
         if "horn" in pressed:
             self._send("buzina", lambda r: r.beep(880, 200, 60))
         for action, step in (("speed_up", 1), ("speed_down", -1)):
-            if action in pressed and self.drive.change_level(step):
+            if action in pressed and mapper.change_level(step):
                 self._level_beep()
-
-        speeds, summary = self.drive.compute(cmd)
-        with self.lock:
-            self.cmd, self.speeds, self.summary = cmd, speeds, summary
 
         if self.test:  # durante o teste de um motor, não manda outros comandos
             if now >= self.test[1]:
@@ -191,13 +199,13 @@ class Controller:
                     self.test, self.last_sent = None, None
             return
 
-        brake = "brake" in cmd.held
-        used = self.drive.used_ports
-        if self._online() and used and (speeds, brake) != self.last_sent:
+        brake = "brake" in held
+        if self._online() and speeds and (speeds, brake) != self.last_sent:
             if brake:
-                ok = self._send("freio", lambda r: r.stop(motors_mask("".join(used)), brake=True))
+                mask = motors_mask("".join(speeds))
+                ok = self._send("freio", lambda r: r.stop(mask, brake=True))
             else:
-                hold = self.drive.brake_ports
+                hold = mapper.brake_ports
                 ok = self._send(describe(speeds), lambda r: r.set_speeds(speeds, brake=hold))
             if ok:
                 self.last_sent = (speeds, brake)
@@ -211,21 +219,16 @@ class Controller:
             elif kind == "disconnect":
                 self._disconnect()
                 self._set_status("disconnected", "")
-            elif kind == "level" and self.drive.set_level(value):
+            elif kind == "level" and self.mapper.set_level(value):
                 self._level_beep()
-            elif kind == "motors":
-                # Nova configuração: para tudo e passa a usar os novos papéis das portas.
-                self._send("nova configuração de motores: parar tudo", lambda r: r.stop())
-                with self.lock:
-                    self.drive = Drive(value, self.config["drive"], level=self.drive.level)
-                    self.config["motors"] = value
-                    self.last_sent = None
-                    if self.pending_motors == value:
-                        self.pending_motors = None
-                self._add_log("info", "configuração de motores aplicada", "")
+            elif kind == "controls":
+                # Nova configuração: para tudo (inclusive portas que saíram de uso) e recomeça.
+                self._send("nova configuração: parar tudo", lambda r: r.stop())
+                self.last_sent = None
+                self._add_log("info", "configuração dos controles aplicada", "")
             elif kind == "test" and self._online():
-                m = self.drive.motors[value]
-                speed = -TEST_SPEED if m["invert"] else TEST_SPEED
+                invert = self.mapper.controls["ports"][value]["invert"]
+                speed = -TEST_SPEED if invert else TEST_SPEED
                 if self._send(f"teste do motor {value}", lambda r: r.set_speeds({value: speed})):
                     with self.lock:
                         self.test = (value, now + TEST_SECONDS)
@@ -278,8 +281,8 @@ class Controller:
             return False
 
     def _level_beep(self) -> None:
-        self._send(f"velocidade {self.drive.max_speed}%",
-                   lambda r: r.beep(400 + 200 * self.drive.level, 60, 30))
+        level = self.mapper.level
+        self._send(f"velocidade {self.mapper.max_speed}%", lambda r: r.beep(400 + 200 * level, 60, 30))
 
     def _set_status(self, status: str, message: str) -> None:
         with self.lock:

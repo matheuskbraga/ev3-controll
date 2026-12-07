@@ -1,26 +1,39 @@
-"""Entradas: teclado (enviado pela interface) e controles (lidos pelo pygame).
+"""Entradas: controles (lidos pelo pygame) e teclado (enviado pela janela), como componentes com nome.
 
-Tudo vira um ``Command``: acelerador, direção e o conjunto de ações pressionadas.
+Componentes de controle, iguais em Xbox, PS4, SNES e genéricos:
+    eixos     -1..1  left_x, left_y, right_x, right_y   (y positivo = para cima)
+    gatilhos   0..1  lt, rt
+    botões     0/1   a, b, x, y, lb, rb, back, start, ls, rs, up, down, left, right (direcional)
+Teclas: "key:<nome>" (ex.: key:w, key:space, key:up), valor 0/1.
+
+Cada perfil do config.json diz em que índice do pygame está cada componente.
 """
 
 import os
 import threading
 import time
-from dataclasses import dataclass, field
 
-MOVES = ("forward", "backward", "left", "right")
-# Valem enquanto pressionadas. mech1/mech2 = os dois mecanismos (garra, braço...).
-HOLD_ACTIONS = ("brake", "mech1_forward", "mech1_backward", "mech2_forward", "mech2_backward")
-PRESS_ACTIONS = ("horn", "speed_up", "speed_down")        # valem no momento do toque
-ACTIONS = HOLD_ACTIONS + PRESS_ACTIONS
+AXES = ("left_x", "left_y", "right_x", "right_y")
+TRIGGERS = ("lt", "rt")
+BUTTONS = ("a", "b", "x", "y", "lb", "rb", "back", "start", "ls", "rs", "up", "down", "left", "right")
+COMPONENTS = AXES + TRIGGERS + BUTTONS
+
+LABELS = {
+    "left_x": "Analógico esq. ↔", "left_y": "Analógico esq. ↕",
+    "right_x": "Analógico dir. ↔", "right_y": "Analógico dir. ↕",
+    "lt": "Gatilho LT / L2", "rt": "Gatilho RT / R2",
+    "a": "Botão A / ✕", "b": "Botão B / ○", "x": "Botão X / □", "y": "Botão Y / △",
+    "lb": "LB / L1", "rb": "RB / R1", "back": "Back / Share / Select", "start": "Start / Options",
+    "ls": "Clique analógico esq.", "rs": "Clique analógico dir.",
+    "up": "Direcional ▲", "down": "Direcional ▼", "left": "Direcional ◀", "right": "Direcional ▶",
+}
 
 
-@dataclass
-class Command:
-    throttle: float = 0.0                   # -1 (ré) .. 1 (frente)
-    steering: float = 0.0                   # -1 (esquerda) .. 1 (direita)
-    held: set = field(default_factory=set)  # ações pressionadas agora
-    source: str = ""                        # quem está dirigindo
+def label(component: str) -> str:
+    """Nome amigável de um componente (inclui teclas: key:w -> Tecla W)."""
+    if component.startswith("key:"):
+        return f"Tecla {component[4:].upper()}"
+    return LABELS.get(component, component)
 
 
 def deadzone(value: float, size: float) -> float:
@@ -30,53 +43,38 @@ def deadzone(value: float, size: float) -> float:
     return (abs(value) - size) / (1 - size) * (1 if value > 0 else -1)
 
 
-def merge(commands: list[Command]) -> Command:
-    """Junta várias entradas: em cada eixo vence o maior valor; ações são somadas."""
-    result = Command()
-    for cmd in commands:
-        if abs(cmd.throttle) > abs(result.throttle):
-            result.throttle = cmd.throttle
-        if abs(cmd.steering) > abs(result.steering):
-            result.steering = cmd.steering
-        if (cmd.throttle or cmd.steering or cmd.held) and not result.source:
-            result.source = cmd.source
-        result.held |= cmd.held
+def merge(states: list[dict]) -> dict:
+    """Junta várias fontes: em cada componente vence o maior valor absoluto."""
+    result: dict[str, float] = {}
+    for state in states:
+        for name, value in state.items():
+            if abs(value) > abs(result.get(name, 0.0)):
+                result[name] = value
     return result
 
 
-# --- Teclado ------------------------------------------------------------------
+# --- Teclado --------------------------------------------------------------------
 class Keyboard:
-    """Teclas pressionadas na janela do app, pelo código físico (KeyboardEvent.code)."""
+    """Teclas pressionadas na janela do app (nome da tecla em minúsculas, ex.: 'w', 'space')."""
 
-    def __init__(self, bindings: dict[str, list[str]]):
-        self.bindings = {code: name for name, codes in bindings.items() for code in codes}
+    def __init__(self):
         self.down: set[str] = set()
         self.lock = threading.Lock()
 
-    def set_key(self, code: str, pressed: bool) -> bool:
-        """Registra a tecla. Devolve True se ela tem alguma função."""
-        if code not in self.bindings:
-            return False
+    def set_key(self, name: str, pressed: bool) -> None:
         with self.lock:
-            (self.down.add if pressed else self.down.discard)(code)
-        return True
+            (self.down.add if pressed else self.down.discard)(name.lower())
 
     def release_all(self) -> None:
         with self.lock:
             self.down.clear()
 
-    def read(self) -> Command:
+    def read(self) -> dict:
         with self.lock:
-            names = {self.bindings[code] for code in self.down}
-        return Command(
-            throttle=("forward" in names) - ("backward" in names),
-            steering=("right" in names) - ("left" in names),
-            held={n for n in names if n in ACTIONS},
-            source="Teclado",
-        )
+            return {f"key:{name}": 1.0 for name in self.down}
 
 
-# --- Controles -----------------------------------------------------------------
+# --- Controles ------------------------------------------------------------------
 def pick_profile(device_name: str, profiles: list[dict]) -> dict:
     """Escolhe o perfil pelo nome do controle; o último perfil é o padrão."""
     name = device_name.lower()
@@ -86,44 +84,38 @@ def pick_profile(device_name: str, profiles: list[dict]) -> dict:
     return profiles[-1]
 
 
-def read_pad(js, profile: dict, dead: float, armed: set) -> Command:
-    """Lê um controle (objeto Joystick do pygame) conforme o perfil."""
+def read_pad(js, profile: dict, dead: float, armed: set) -> dict:
+    """Lê um controle (Joystick do pygame) e devolve {componente: valor}."""
 
     def axis(i):
-        return js.get_axis(i) if i < js.get_numaxes() else 0.0
+        return js.get_axis(i) if i is not None and i < js.get_numaxes() else 0.0
 
     def button(i):
-        return i < js.get_numbuttons() and bool(js.get_button(i))
+        return i is not None and i < js.get_numbuttons() and bool(js.get_button(i))
 
-    # Analógico esquerdo: eixo 0 = direção, eixo 1 = acelerador (para cima é negativo).
-    steering = deadzone(axis(0), dead)
-    throttle = -deadzone(axis(1), dead)
+    state = {}
+    for name, index in profile.get("axes", {}).items():
+        value = deadzone(axis(index), dead)
+        state[name] = -value if name.endswith("_y") else value  # no pygame, para cima é negativo
 
-    # Gatilhos [frente, ré]: repousam em -1. Só valem depois de vistos em repouso,
-    # pois alguns drivers informam 0 até o primeiro toque (pareceria meio apertado).
-    if "triggers" in profile:
-        values = []
-        for i in profile["triggers"]:
-            key = (js.get_instance_id(), i)
-            if axis(i) <= -0.9:
-                armed.add(key)
-            values.append(deadzone((axis(i) + 1) / 2, dead) if key in armed else 0.0)
-        throttle = max(throttle, values[0] - values[1], key=abs)
+    # Gatilhos repousam em -1. Só valem depois de vistos em repouso, pois alguns drivers
+    # informam 0 até o primeiro toque (pareceria meio apertado).
+    for name, index in profile.get("triggers", {}).items():
+        key = (js.get_instance_id(), index)
+        if axis(index) <= -0.9:
+            armed.add(key)
+        state[name] = deadzone((axis(index) + 1) / 2, dead) if key in armed else 0.0
 
-    # D-pad: "hat" ou lista de botões [cima, baixo, esquerda, direita].
+    for name, index in profile.get("buttons", {}).items():
+        state[name] = 1.0 if button(index) else 0.0
+
     dpad = profile.get("dpad", "hat")
     if dpad == "hat" and js.get_numhats():
         dx, dy = js.get_hat(0)
-    elif isinstance(dpad, list):
-        up, down, left, right = (button(i) for i in dpad)
-        dx, dy = right - left, up - down
-    else:
-        dx = dy = 0
-    throttle = max(throttle, float(dy), key=abs)
-    steering = max(steering, float(dx), key=abs)
-
-    held = {action for i, action in profile["buttons"].items() if button(int(i))}
-    return Command(throttle, steering, held, js.get_name())
+        state.update(up=float(dy > 0), down=float(dy < 0), left=float(dx < 0), right=float(dx > 0))
+    elif isinstance(dpad, dict):
+        state.update({name: 1.0 if button(index) else 0.0 for name, index in dpad.items()})
+    return state
 
 
 class Gamepads:
@@ -133,7 +125,7 @@ class Gamepads:
         self.profiles = profiles
         self.dead = dead
         self.lock = threading.Lock()
-        self.latest: list[tuple[str, str, Command]] = []  # (nome, perfil, comando)
+        self.latest: list[dict] = []  # [{"name", "profile", "state"}]
         self.running = False
         self.thread = None
         self.error = ""
@@ -148,7 +140,7 @@ class Gamepads:
         if self.thread:
             self.thread.join(timeout=1)
 
-    def read(self) -> list[tuple[str, str, Command]]:
+    def read(self) -> list[dict]:
         with self.lock:
             return list(self.latest)
 
@@ -169,8 +161,8 @@ class Gamepads:
                     pads[js.get_instance_id()] = (js, pick_profile(js.get_name(), self.profiles))
                 elif event.type == pygame.JOYDEVICEREMOVED:
                     pads.pop(event.instance_id, None)
-            frames = [(js.get_name(), prof["name"], read_pad(js, prof, self.dead, armed))
-                      for js, prof in pads.values()]
+            frames = [{"name": js.get_name(), "profile": prof["name"],
+                       "state": read_pad(js, prof, self.dead, armed)} for js, prof in pads.values()]
             with self.lock:
                 self.latest = frames
             time.sleep(0.01)
