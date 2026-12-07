@@ -76,13 +76,12 @@ backend/
   mapping.py             componentes -> velocidade de cada porta (tração, mapeamentos, portas)
   controller.py          loop de 30 Hz: conexão/reconexão, entradas, envio, console
   config.py              caminhos do app, leitura e gravação da configuração
-frontend/                interface em CustomTkinter (esboço 1)
+frontend/                interface em CustomTkinter (barra lateral + 3 telas)
   window.py              janela, barra lateral e atualização a cada 50 ms
   screens/connection.py  Tela 1 · Conexão
   screens/monitor.py     Tela 2 · Monitoramento
   screens/settings.py    Tela 3 · Configuração
   widgets.py, theme.py   desenhos ao vivo (barras, joystick) e cores
-  esboco-*.png           os 3 esboços de interface
 tests/                   testes do protocolo, entradas, mapeamento e controller
 assets/icon.ico          ícone do app
 ```
